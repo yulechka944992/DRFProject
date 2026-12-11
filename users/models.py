@@ -49,6 +49,7 @@ class Payment(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
+        related_name="payments",
         verbose_name="Пользователь"
     )
     payment_date = models.DateField(
