@@ -11,3 +11,9 @@ class IsOwner(BasePermission):
     """Разрешает доступ только владельцу объекта."""
     def has_object_permission(self, request, view, obj):
         return obj.owner == request.user
+
+
+class IsSelf(BasePermission):
+    """Разрешает доступ только владельцу профиля."""
+    def has_object_permission(self, request, view, obj):
+        return obj == request.user
