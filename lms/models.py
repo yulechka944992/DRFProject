@@ -12,7 +12,8 @@ class Course(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         verbose_name="Владелец",
-        null=True, blank=True
+        null=True,
+        blank=True,
     )
 
     class Meta:
@@ -40,7 +41,8 @@ class Lesson(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         verbose_name="Владелец",
-        null=True, blank=True
+        null=True,
+        blank=True,
     )
 
     class Meta:

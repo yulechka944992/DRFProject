@@ -6,7 +6,12 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import OrderingFilter
 from users.models import Payment
 from users.permissions import IsSelf
-from users.serializers import PaymentSerializer, UserRegistrationSerializer, UserFullSerializer, UserPublicSerializer
+from users.serializers import (
+    PaymentSerializer,
+    UserRegistrationSerializer,
+    UserFullSerializer,
+    UserPublicSerializer,
+)
 
 User = get_user_model()
 
@@ -17,25 +22,25 @@ class PaymentViewSet(ModelViewSet):
 
     filter_backends = (DjangoFilterBackend, OrderingFilter)
 
-    filterset_fields = ('course', 'lesson', 'payment_method')
+    filterset_fields = ("course", "lesson", "payment_method")
 
-    ordering_fields = ('payment_date',)
+    ordering_fields = ("payment_date",)
 
 
 class UserViewSet(ModelViewSet):
     queryset = User.objects.all()
 
     def get_serializer_class(self):
-        if self.action == 'retrieve':
+        if self.action == "retrieve":
             if self.request.user == self.get_object():
                 return UserFullSerializer
             return UserPublicSerializer
-        if self.action == 'list':
+        if self.action == "list":
             return UserPublicSerializer
         return UserFullSerializer
 
     def get_permissions(self):
-        if self.action in ('update', 'partial_update', 'destroy'):
+        if self.action in ("update", "partial_update", "destroy"):
             permission_classes = [IsAuthenticated, IsSelf]
         else:
             permission_classes = [IsAuthenticated]

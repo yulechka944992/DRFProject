@@ -22,18 +22,18 @@ class CourseViewSet(ModelViewSet):
         serializer.save(owner=self.request.user)
 
     def get_permissions(self):
-        if self.action == 'create':
+        if self.action == "create":
             permission_classes = [IsAuthenticated, ~IsModer]
-        elif self.action == 'destroy':
+        elif self.action == "destroy":
             permission_classes = [IsAuthenticated, ~IsModer, IsOwner]
-        elif self.action in ('update', 'partial_update', 'retrieve'):
+        elif self.action in ("update", "partial_update", "retrieve"):
             permission_classes = [IsAuthenticated, IsModer | IsOwner]
         else:
             permission_classes = [IsAuthenticated]
         return [permission() for permission in permission_classes]
 
     def get_queryset(self):
-        if self.request.user.groups.filter(name='Moders').exists():
+        if self.request.user.groups.filter(name="Moders").exists():
             return Course.objects.all()
         return Course.objects.filter(owner=self.request.user)
 
@@ -44,7 +44,7 @@ class LessonListAPIView(ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        if self.request.user.groups.filter(name='Moders').exists():
+        if self.request.user.groups.filter(name="Moders").exists():
             return Lesson.objects.all()
         return Lesson.objects.filter(owner=self.request.user)
 

@@ -3,6 +3,7 @@ from django.db import models
 from django.conf import settings
 from lms.models import Course, Lesson
 
+
 class User(AbstractUser):
     username = None
 
@@ -42,42 +43,36 @@ class User(AbstractUser):
 
 class Payment(models.Model):
     PAYMENT_METHOD_CHOICES = (
-        ('cash', 'Наличные'),
-        ('transfer', 'Перевод на счет'),
+        ("cash", "Наличные"),
+        ("transfer", "Перевод на счет"),
     )
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="payments",
-        verbose_name="Пользователь"
+        verbose_name="Пользователь",
     )
-    payment_date = models.DateField(
-        verbose_name="Дата оплаты"
-    )
+    payment_date = models.DateField(verbose_name="Дата оплаты")
     course = models.ForeignKey(
         Course,
         on_delete=models.CASCADE,
         verbose_name="Оплаченный курс",
         null=True,
-        blank=True  # Поле необязательное, если оплачен урок
+        blank=True,  # Поле необязательное, если оплачен урок
     )
     lesson = models.ForeignKey(
         Lesson,
         on_delete=models.CASCADE,
         verbose_name="Оплаченный урок",
         null=True,
-        blank=True  # Поле необязательное, если оплачен курс
+        blank=True,  # Поле необязательное, если оплачен курс
     )
     amount = models.DecimalField(
-        max_digits=10,
-        decimal_places=2,
-        verbose_name="Сумма оплаты"
+        max_digits=10, decimal_places=2, verbose_name="Сумма оплаты"
     )
     payment_method = models.CharField(
-        max_length=20,
-        choices=PAYMENT_METHOD_CHOICES,
-        verbose_name="Способ оплаты"
+        max_length=20, choices=PAYMENT_METHOD_CHOICES, verbose_name="Способ оплаты"
     )
 
     class Meta:

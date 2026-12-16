@@ -11,4 +11,3 @@ class Command(BaseCommand):
         user.is_superuser = True
         user.set_password("12345678Aa")
         user.save()
-
