@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -7,6 +8,12 @@ class Course(models.Model):
         upload_to="lms/preview", verbose_name="Превью", blank=True, null=True
     )
     description = models.TextField(verbose_name="Описание курса")
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Владелец",
+        null=True, blank=True
+    )
 
     class Meta:
         verbose_name = "Курс"
@@ -28,6 +35,12 @@ class Lesson(models.Model):
 
     course = models.ForeignKey(
         Course, on_delete=models.CASCADE, related_name="lessons", verbose_name="Курс"
+    )
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        verbose_name="Владелец",
+        null=True, blank=True
     )
 
     class Meta:
