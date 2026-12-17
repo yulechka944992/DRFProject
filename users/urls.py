@@ -1,11 +1,18 @@
 from django.urls import path, include
 from rest_framework.routers import SimpleRouter
-from users.views import PaymentViewSet, UserProfileAPIView
+
+from users.apps import UsersConfig
+from users.views import PaymentViewSet, UserViewSet
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+app_name = UsersConfig.name
 
 router = SimpleRouter()
-router.register(r'payments', PaymentViewSet)
+router.register(r"payments", PaymentViewSet, basename="payments")
+router.register(r"", UserViewSet, basename="users")
 
 urlpatterns = [
-    path('<int:pk>/', UserProfileAPIView.as_view(), name='user-profile'),
-    path('', include(router.urls)),
+    path("token/", TokenObtainPairView.as_view(), name="token"),
+    path("token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+    path("", include(router.urls)),
 ]
