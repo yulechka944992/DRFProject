@@ -14,6 +14,11 @@ class PaymentSerializer(ModelSerializer):
 
 
 class UserFullSerializer(ModelSerializer):
+    password = serializers.CharField(
+        write_only=True,
+        min_length=8,
+        style={'input_type': 'password'}
+    )
     payments = PaymentSerializer(many=True, read_only=True)
 
     class Meta:
@@ -21,6 +26,7 @@ class UserFullSerializer(ModelSerializer):
         fields = (
             "id",
             "email",
+            "password",
             "first_name",
             "last_name",
             "phone",
@@ -34,28 +40,3 @@ class UserPublicSerializer(ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "email", "first_name")
-
-
-class UserRegistrationSerializer(ModelSerializer):
-    password = serializers.CharField(
-        write_only=True, min_length=8, style={"input_type": "password"}
-    )
-
-    class Meta:
-        model = User
-        fields = ("email", "password")
-
-    def validate_email(self, value):
-        if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError(
-                "Пользователь с таким email уже существует."
-            )
-        return value
-
-    def create(self, validated_data):
-        user = User(
-            email=validated_data["email"],
-        )
-        user.set_password(validated_data["password"])
-        user.save()
-        return user

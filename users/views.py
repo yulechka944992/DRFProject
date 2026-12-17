@@ -8,7 +8,6 @@ from users.models import Payment
 from users.permissions import IsSelf
 from users.serializers import (
     PaymentSerializer,
-    UserRegistrationSerializer,
     UserFullSerializer,
     UserPublicSerializer,
 )
@@ -40,14 +39,15 @@ class UserViewSet(ModelViewSet):
         return UserFullSerializer
 
     def get_permissions(self):
+        if self.action == 'create':
+            return [AllowAny()]
         if self.action in ("update", "partial_update", "destroy"):
-            permission_classes = [IsAuthenticated, IsSelf]
-        else:
-            permission_classes = [IsAuthenticated]
-        return [permission() for permission in permission_classes]
+            return [IsAuthenticated(), IsSelf()]
+        return [IsAuthenticated()]
 
-
-class UserRegistrationAPIView(CreateAPIView):
-    queryset = User.objects.all()
-    serializer_class = UserRegistrationSerializer
-    permission_classes = (AllowAny,)
+    def perform_create(self, serializer):
+        user = User(email=serializer.validated_data['email'])
+        user.set_password(serializer.validated_data['password'])
+        user.save()
+        serializer.instance = user
+        return user

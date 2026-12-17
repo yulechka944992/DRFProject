@@ -43,7 +43,7 @@ Lesson (приложение lms): title, description, preview, video_url, cours
 **Обновление access-токена**
   * `POST /users/token/refresh/`
 **Регистрация пользователя**
-  * `POST /users/register/`
+  * `POST /users/`
 
 #### Использование токена
 
