@@ -1,5 +1,6 @@
 from rest_framework.serializers import ModelSerializer, SerializerMethodField
 
+from lms.validators import YouTubeURLValidator
 from lms.models import Course, Lesson
 
 
@@ -7,6 +8,7 @@ class LessonSerializer(ModelSerializer):
     class Meta:
         model = Lesson
         fields = "__all__"
+        validators = [YouTubeURLValidator(field='video_url')]
 
 
 class CourseSerializer(ModelSerializer):
