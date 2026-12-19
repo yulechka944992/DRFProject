@@ -15,9 +15,7 @@ class PaymentSerializer(ModelSerializer):
 
 class UserFullSerializer(ModelSerializer):
     password = serializers.CharField(
-        write_only=True,
-        min_length=8,
-        style={'input_type': 'password'}
+        write_only=True, min_length=8, style={"input_type": "password"}
     )
     payments = PaymentSerializer(many=True, read_only=True)
 
