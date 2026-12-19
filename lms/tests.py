@@ -181,3 +181,39 @@ class SubscriptionTestCase(TestCase):
         response = self.client.get(f'/lms/{self.course.id}/')
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertTrue(response.data['is_subscribed'])
+
+
+class CourseCRUDTestCase(TestCase):
+    def setUp(self):
+        self.owner = User(email='owner_course@example.com')
+        self.owner.set_password('password123')
+        self.owner.save()
+
+        self.other = User(email='other_course@example.com')
+        self.other.set_password('password123')
+        self.other.save()
+
+        self.course = Course.objects.create(
+            title='Курс', description='Описание', owner=self.owner
+        )
+        self.client = APIClient()
+
+    def test_course_list_owner(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get('/lms/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_course_create_owner(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post('/lms/', {'title': 'Новый', 'description': 'Описание'})
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_course_update_owner(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.patch(f'/lms/{self.course.id}/', {'title': 'Обновлённый'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_course_delete_owner(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.delete(f'/lms/{self.course.id}/')
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)

@@ -30,7 +30,7 @@ class CourseViewSet(ModelViewSet):
         if self.action == "create":
             permission_classes = [IsAuthenticated, ~IsModer]
         elif self.action == "destroy":
-            permission_classes = [IsAuthenticated, ~IsModer, IsOwner]
+            permission_classes = [IsAuthenticated, IsOwner]
         elif self.action in ("update", "partial_update", "retrieve"):
             permission_classes = [IsAuthenticated, IsModer | IsOwner]
         else:
