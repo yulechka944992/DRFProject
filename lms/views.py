@@ -1,4 +1,6 @@
+from django.shortcuts import get_object_or_404
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
 from users.permissions import IsModer, IsOwner
 
 from rest_framework.viewsets import ModelViewSet
@@ -9,14 +11,17 @@ from rest_framework.generics import (
     UpdateAPIView,
     DestroyAPIView,
 )
+from rest_framework.views import APIView
 
-from lms.models import Course, Lesson
+from lms.models import Course, Lesson, Subscription
 from lms.serializers import CourseSerializer, LessonSerializer
+from lms.paginators import CustomPagination
 
 
 class CourseViewSet(ModelViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
+    pagination_class = CustomPagination
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -25,7 +30,7 @@ class CourseViewSet(ModelViewSet):
         if self.action == "create":
             permission_classes = [IsAuthenticated, ~IsModer]
         elif self.action == "destroy":
-            permission_classes = [IsAuthenticated, ~IsModer, IsOwner]
+            permission_classes = [IsAuthenticated, IsOwner]
         elif self.action in ("update", "partial_update", "retrieve"):
             permission_classes = [IsAuthenticated, IsModer | IsOwner]
         else:
@@ -41,6 +46,7 @@ class CourseViewSet(ModelViewSet):
 class LessonListAPIView(ListAPIView):
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
+    pagination_class = CustomPagination
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -72,3 +78,23 @@ class LessonUpdateAPIView(UpdateAPIView):
 class LessonDestroyAPIView(DestroyAPIView):
     queryset = Lesson.objects.all()
     permission_classes = [IsAuthenticated, IsOwner]
+
+
+class SubscriptionAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, *args, **kwargs):
+        user = self.request.user
+        course_id = self.request.data.get("course_id")
+        course_item = get_object_or_404(Course, id=course_id)
+
+        subs_item = Subscription.objects.filter(user=user, course=course_item)
+
+        if subs_item.exists():
+            subs_item.delete()
+            message = "подписка удалена"
+        else:
+            Subscription.objects.create(user=user, course=course_item)
+            message = "подписка добавлена"
+
+        return Response({"message": message})

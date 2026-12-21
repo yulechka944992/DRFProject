@@ -39,15 +39,15 @@ class UserViewSet(ModelViewSet):
         return UserFullSerializer
 
     def get_permissions(self):
-        if self.action == 'create':
+        if self.action == "create":
             return [AllowAny()]
         if self.action in ("update", "partial_update", "destroy"):
             return [IsAuthenticated(), IsSelf()]
         return [IsAuthenticated()]
 
     def perform_create(self, serializer):
-        user = User(email=serializer.validated_data['email'])
-        user.set_password(serializer.validated_data['password'])
+        user = User(email=serializer.validated_data["email"])
+        user.set_password(serializer.validated_data["password"])
         user.save()
         serializer.instance = user
         return user
