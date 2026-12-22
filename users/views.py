@@ -11,6 +11,9 @@ from users.serializers import (
     UserFullSerializer,
     UserPublicSerializer,
 )
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 User = get_user_model()
 
@@ -25,9 +28,63 @@ class PaymentViewSet(ModelViewSet):
 
     ordering_fields = ("payment_date",)
 
+    @swagger_auto_schema(
+        operation_description='Удалить платеж по ID',
+        responses={204: 'Платеж удален', 403: 'Нет прав', 404: 'Не найден'},
+    )
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
+
 
 class UserViewSet(ModelViewSet):
     queryset = User.objects.all()
+
+    @swagger_auto_schema(
+        operation_description='Получить список всех пользователей',
+        responses={200: 'Список пользователей'},
+    )
+    def list(self, request, *args, **kwargs):
+        return super().list(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_description='Получить профиль пользователя по ID. Свой профиль возвращается полностью, чужой — только публичные данные.',
+        responses={
+            200: openapi.Response(
+                description='Профиль пользователя',
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'id': openapi.Schema(type=openapi.TYPE_INTEGER),
+                        'email': openapi.Schema(type=openapi.TYPE_STRING),
+                        'first_name': openapi.Schema(type=openapi.TYPE_STRING),
+                        'last_name': openapi.Schema(type=openapi.TYPE_STRING),
+                        'phone': openapi.Schema(type=openapi.TYPE_STRING),
+                        'country': openapi.Schema(type=openapi.TYPE_STRING),
+                        'avatar': openapi.Schema(type=openapi.TYPE_STRING),
+                        'payments': openapi.Schema(
+                            type=openapi.TYPE_ARRAY,
+                            items=openapi.Schema(type=openapi.TYPE_OBJECT),
+                        ),
+                    },
+                ),
+            ),
+            401: 'Неавторизован',
+            404: 'Пользователь не найден',
+        },
+    )
+    def retrieve(self, request, *args, **kwargs):
+        return super().retrieve(request, *args, **kwargs)
+
+    @swagger_auto_schema(
+        operation_description='Удалить пользователя по ID. Доступно только владельцу профиля.',
+        responses={
+            204: openapi.Response(description='Пользователь удалён'),
+            403: 'Нет прав на удаление чужого профиля',
+            404: 'Пользователь не найден',
+        },
+    )
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
 
     def get_serializer_class(self):
         if self.action == "retrieve":
@@ -51,3 +108,57 @@ class UserViewSet(ModelViewSet):
         user.save()
         serializer.instance = user
         return user
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    @swagger_auto_schema(
+        operation_description='Получение пары access/refresh токенов по email и паролю',
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['email', 'password'],
+            properties={
+                'email': openapi.Schema(type=openapi.TYPE_STRING, format=openapi.FORMAT_EMAIL),
+                'password': openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        ),
+        responses={
+            200: openapi.Response(
+                description='Токены успешно получены',
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'refresh': openapi.Schema(type=openapi.TYPE_STRING),
+                        'access': openapi.Schema(type=openapi.TYPE_STRING),
+                    },
+                ),
+            ),
+            401: 'Неверные учётные данные',
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)
+
+
+class CustomTokenRefreshView(TokenRefreshView):
+    @swagger_auto_schema(
+        operation_description='Обновление access-токена по refresh-токену',
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['refresh'],
+            properties={
+                'refresh': openapi.Schema(type=openapi.TYPE_STRING),
+            },
+        ),
+        responses={
+            200: openapi.Response(
+                description='Новый access-токен',
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={'access': openapi.Schema(type=openapi.TYPE_STRING)},
+                ),
+            ),
+            401: 'Неверный или просроченный токен',
+        },
+    )
+    def post(self, request, *args, **kwargs):
+        return super().post(request, *args, **kwargs)

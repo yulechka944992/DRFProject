@@ -12,6 +12,8 @@ from rest_framework.generics import (
     DestroyAPIView,
 )
 from rest_framework.views import APIView
+from drf_yasg import openapi
+from drf_yasg.utils import swagger_auto_schema
 
 from lms.models import Course, Lesson, Subscription
 from lms.serializers import CourseSerializer, LessonSerializer
@@ -22,6 +24,17 @@ class CourseViewSet(ModelViewSet):
     queryset = Course.objects.all()
     serializer_class = CourseSerializer
     pagination_class = CustomPagination
+
+    @swagger_auto_schema(
+        operation_description='Удалить курс по ID. Доступно только владельцу курса.',
+        responses={
+            204: openapi.Response(description='Курс удалён'),
+            403: 'Нет прав на удаление',
+            404: 'Курс не найден',
+        },
+    )
+    def destroy(self, request, *args, **kwargs):
+        return super().destroy(request, *args, **kwargs)
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -44,6 +57,7 @@ class CourseViewSet(ModelViewSet):
 
 
 class LessonListAPIView(ListAPIView):
+    """Список уроков"""
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     pagination_class = CustomPagination
@@ -56,6 +70,7 @@ class LessonListAPIView(ListAPIView):
 
 
 class LessonCreateAPIView(CreateAPIView):
+    """Создание урока"""
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, ~IsModer]
 
@@ -64,12 +79,14 @@ class LessonCreateAPIView(CreateAPIView):
 
 
 class LessonRetrieveAPIView(RetrieveAPIView):
+    """Просмотр одного урока"""
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, IsModer | IsOwner]
 
 
 class LessonUpdateAPIView(UpdateAPIView):
+    """Редактирование урока"""
     queryset = Lesson.objects.all()
     serializer_class = LessonSerializer
     permission_classes = [IsAuthenticated, IsModer | IsOwner]
@@ -79,9 +96,55 @@ class LessonDestroyAPIView(DestroyAPIView):
     queryset = Lesson.objects.all()
     permission_classes = [IsAuthenticated, IsOwner]
 
+    @swagger_auto_schema(
+        operation_description='Удалить урок по ID. Доступно только владельцу урока.',
+        responses={
+            204: openapi.Response(description='Урок удалён'),
+            403: 'Нет прав на удаление',
+            404: 'Урок не найден',
+        },
+    )
+    def delete(self, request, *args, **kwargs):
+        return self.destroy(request, *args, **kwargs)
+
 
 class SubscriptionAPIView(APIView):
     permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        operation_description=(
+                'Установить или удалить подписку пользователя на обновления курса. '
+                'Если подписка уже есть — удаляет её, если нет — создаёт.'
+        ),
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['course_id'],
+            properties={
+                'course_id': openapi.Schema(
+                    type=openapi.TYPE_INTEGER,
+                    description='ID курса',
+                ),
+            },
+        ),
+        responses={
+            200: openapi.Response(
+                description='Результат операции',
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        'message': openapi.Schema(type=openapi.TYPE_STRING),
+                    },
+                ),
+                examples={
+                    'application/json': {
+                        'message': 'подписка добавлена',
+                    },
+                },
+            ),
+            401: 'Неавторизован',
+            404: 'Курс не найден',
+        },
+    )
 
     def post(self, *args, **kwargs):
         user = self.request.user
