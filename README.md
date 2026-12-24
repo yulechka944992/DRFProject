@@ -26,7 +26,7 @@ python manage.py runserver
 
 User (приложение users) — наследуется от AbstractUser, авторизация по email, дополнительные поля: phone, city, avatar.
 
-Payment (приложение users) - user, payment_date, course, lesson, amount, payment_method
+Payment (приложение users) - user, payment_date, course, lesson, amount, payment_method, payment_url, stripe_session_id, status 
 
 Course (приложение lms): title, preview, description.
 
@@ -35,6 +35,54 @@ Lesson (приложение lms): title, description, preview, video_url, cours
 ## 🔐 Аутентификация и авторизация
 
 В проекте настроена JWT-аутентификация с помощью библиотеки `djangorestframework-simplejwt`. Все эндпоинты по умолчанию закрыты авторизацией (`IsAuthenticated`), кроме эндпоинтов регистрации и получения токенов.
+
+## Оплата курсов через Stripe
+
+Реализована интеграция с платёжной системой Stripe (тестовый режим) для оплаты курсов. Основной сценарий: запрос на покупку → создание продукта, цены и Checkout-сессии → получение ссылки на оплату.
+
+### Настройка
+
+В `.env` необходимо указать тестовый секретный ключ Stripe:
+
+STRIPE_SECRET_KEY=sk_test_...
+
+В settings.py:
+```
+STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY")
+```
+
+Библиотека: stripe (установка: pip install stripe).
+
+##  Документация API (Swagger / ReDoc)
+
+Для генерации документации используется библиотека **drf-yasg**.
+
+### Доступные адреса
+
+* **Swagger UI:** `/swagger/`
+* **ReDoc:** `/redoc/`
+* **OpenAPI-схема (JSON):** `/swagger.json`
+
+### Подключение
+
+В `INSTALLED_APPS` добавлено приложение `drf_yasg`.
+
+#### Ручное описание эндпоинтов
+drf-yasg автоматически описывает стандартные ModelViewSet и GenericAPIView, но для нестандартных эндпоинтов использован декоратор @swagger_auto_schema:
+
+    SubscriptionAPIView (POST /lms/subscribe/)
+
+    BuyCourseAPIView (POST /users/payments/buy/)
+
+    CheckPaymentStatusAPIView (GET /users/payments/status/)
+
+    TokenObtainPairView и TokenRefreshView (кастомные обёртки)
+
+    UserViewSet.retrieve и destroy
+
+    CourseViewSet.destroy и LessonDestroyAPIView.delete
+
+    Фильтры платежей (PaymentViewSet.list)
 
 ### Эндпоинты аутентификации
 **Получение пары токенов (access / refresh)**
