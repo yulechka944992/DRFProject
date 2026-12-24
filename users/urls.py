@@ -2,7 +2,7 @@ from django.urls import path, include
 from rest_framework.routers import SimpleRouter
 
 from users.apps import UsersConfig
-from users.views import PaymentViewSet, UserViewSet, CustomTokenObtainPairView, CustomTokenRefreshView
+from users.views import PaymentViewSet, UserViewSet, CustomTokenObtainPairView, CustomTokenRefreshView, BuyCourseAPIView
 
 app_name = UsersConfig.name
 
@@ -13,5 +13,6 @@ router.register(r"", UserViewSet, basename="users")
 urlpatterns = [
     path("token/", CustomTokenObtainPairView.as_view(), name="token"),
     path("token/refresh/", CustomTokenRefreshView.as_view(), name="token_refresh"),
+    path("payments/buy/", BuyCourseAPIView.as_view(), name="buy-course"),
     path("", include(router.urls)),
 ]
