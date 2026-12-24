@@ -21,6 +21,7 @@ from users.serializers import (
 from drf_yasg.utils import swagger_auto_schema
 from drf_yasg import openapi
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+import stripe
 
 User = get_user_model()
 
@@ -191,6 +192,7 @@ class BuyCourseAPIView(APIView):
                     properties={
                         "payment_url": openapi.Schema(type=openapi.TYPE_STRING),
                         "payment_id": openapi.Schema(type=openapi.TYPE_INTEGER),
+                        "session_id": openapi.Schema(type=openapi.TYPE_STRING),
                     },
                 ),
             ),
@@ -201,23 +203,36 @@ class BuyCourseAPIView(APIView):
         course_id = request.data.get("course_id")
         course = get_object_or_404(Course, id=course_id)
 
-        # Цена в копейках
+        if not course.price:
+            return Response(
+                {"detail": "У курса не указана цена"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        #цена в копейках
         amount_cents = int(course.price * 100)
 
-        #продукт
-        product = services.create_product(
-            name=course.title,
-            description=course.description or "",
-        )
+        try:
+            #продукт
+            product = services.create_product(
+                name=course.title,
+                description=course.description or "",
+            )
 
-        #цена
-        price = services.create_price(
-            product_id=product["id"],
-            amount=amount_cents,
-        )
+            #цена
+            price = services.create_price(
+                product_id=product["id"],
+                amount=amount_cents,
+            )
 
-        #сессия
-        session = services.create_checkout_session(price_id=price["id"])
+            #сессия
+            session = services.create_checkout_session(price_id=price["id"])
+
+        except stripe.error.StripeError as e:
+            return Response(
+                {"detail": f"Ошибка Stripe: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         #сохраняем Payment
         payment = Payment.objects.create(
@@ -227,12 +242,70 @@ class BuyCourseAPIView(APIView):
             payment_method="transfer",
             payment_url=session["url"],
             payment_date=timezone.now().date(),
+            stripe_session_id=session["id"],
         )
 
         return Response(
             {
                 "payment_url": payment.payment_url,
                 "payment_id": payment.id,
+                "session_id": session["id"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+class CheckPaymentStatusAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        operation_description="Проверить статус оплаты по ID сессии Stripe",
+        manual_parameters=[
+            openapi.Parameter(
+                "session_id",
+                openapi.IN_QUERY,
+                type=openapi.TYPE_STRING,
+                required=True,
+                description="ID сессии Stripe (cs_test_...)",
+            ),
+        ],
+        responses={
+            200: openapi.Response(
+                description="Статус оплаты",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        "session_id": openapi.Schema(type=openapi.TYPE_STRING),
+                        "payment_status": openapi.Schema(type=openapi.TYPE_STRING),
+                        "status": openapi.Schema(type=openapi.TYPE_STRING),
+                    },
+                ),
+            ),
+            404: "Платёж не найден",
+        },
+    )
+    def get(self, request):
+        session_id = request.query_params.get("session_id")
+        payment = get_object_or_404(
+            Payment, stripe_session_id=session_id, user=request.user
+        )
+
+        try:
+            session = services.retrieve_checkout_session(session_id)
+        except stripe.error.StripeError as e:
+            return Response(
+                {"detail": f"Ошибка Stripe: {str(e)}"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payment.status = session["payment_status"]
+        payment.save()
+
+
+        return Response(
+            {
+                "session_id": session_id,
+                "payment_status": session["payment_status"],
+                "status": session["status"],
             },
             status=status.HTTP_200_OK,
         )

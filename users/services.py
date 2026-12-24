@@ -36,3 +36,7 @@ def create_checkout_session(
         success_url=success_url,
         cancel_url=cancel_url,
     )
+
+def retrieve_checkout_session(session_id: str) -> dict:
+    """Получает данные о Checkout Session по её ID из Stripe."""
+    return stripe.checkout.Session.retrieve(session_id)

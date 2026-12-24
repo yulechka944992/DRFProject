@@ -83,6 +83,17 @@ class Payment(models.Model):
         null=True,
         verbose_name="ID сессии Stripe",
     )
+    STATUS_CHOICES = (
+        ('unpaid', 'Не оплачено'),
+        ('paid', 'Оплачено'),
+        ('expired', 'Истекло'),
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='unpaid',
+        verbose_name="Статус оплаты",
+    )
 
     class Meta:
         verbose_name = "Платеж"
