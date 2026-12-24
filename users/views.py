@@ -1,9 +1,16 @@
 from django.contrib.auth import get_user_model
+from django.utils import timezone
+from rest_framework.views import APIView
 from rest_framework.generics import CreateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.viewsets import ModelViewSet
+from rest_framework.response import Response
+from rest_framework import status
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import OrderingFilter
+from django.shortcuts import get_object_or_404
+from lms.models import Course
+from users import services
 from users.models import Payment
 from users.permissions import IsSelf
 from users.serializers import (
@@ -162,3 +169,70 @@ class CustomTokenRefreshView(TokenRefreshView):
     )
     def post(self, request, *args, **kwargs):
         return super().post(request, *args, **kwargs)
+
+
+class BuyCourseAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @swagger_auto_schema(
+        operation_description="Создать платёж и получить ссылку на оплату курса через Stripe",
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=["course_id"],
+            properties={
+                "course_id": openapi.Schema(type=openapi.TYPE_INTEGER, description="ID курса"),
+            },
+        ),
+        responses={
+            200: openapi.Response(
+                description="Ссылка на оплату",
+                schema=openapi.Schema(
+                    type=openapi.TYPE_OBJECT,
+                    properties={
+                        "payment_url": openapi.Schema(type=openapi.TYPE_STRING),
+                        "payment_id": openapi.Schema(type=openapi.TYPE_INTEGER),
+                    },
+                ),
+            ),
+            404: "Курс не найден",
+        },
+    )
+    def post(self, request):
+        course_id = request.data.get("course_id")
+        course = get_object_or_404(Course, id=course_id)
+
+        # Цена в копейках
+        amount_cents = int(course.price * 100)
+
+        #продукт
+        product = services.create_product(
+            name=course.title,
+            description=course.description or "",
+        )
+
+        #цена
+        price = services.create_price(
+            product_id=product["id"],
+            amount=amount_cents,
+        )
+
+        #сессия
+        session = services.create_checkout_session(price_id=price["id"])
+
+        #сохраняем Payment
+        payment = Payment.objects.create(
+            user=request.user,
+            course=course,
+            amount=course.price,
+            payment_method="transfer",
+            payment_url=session["url"],
+            payment_date=timezone.now().date(),
+        )
+
+        return Response(
+            {
+                "payment_url": payment.payment_url,
+                "payment_id": payment.id,
+            },
+            status=status.HTTP_200_OK,
+        )
