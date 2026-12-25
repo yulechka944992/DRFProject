@@ -8,6 +8,13 @@ class Course(models.Model):
         upload_to="lms/preview", verbose_name="Превью", blank=True, null=True
     )
     description = models.TextField(verbose_name="Описание курса")
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        verbose_name="Цена",
+    )
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -32,6 +39,13 @@ class Lesson(models.Model):
     )
     video_url = models.URLField(
         max_length=500, verbose_name="Ссылка на видео", blank=True, null=True
+    )
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        blank=True,
+        null=True,
+        verbose_name="Цена",
     )
 
     course = models.ForeignKey(

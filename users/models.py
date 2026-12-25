@@ -71,8 +71,28 @@ class Payment(models.Model):
     amount = models.DecimalField(
         max_digits=10, decimal_places=2, verbose_name="Сумма оплаты"
     )
+    payment_url = models.URLField(
+        max_length=500, blank=True, null=True, verbose_name="Ссылка на оплату"
+    )
     payment_method = models.CharField(
         max_length=20, choices=PAYMENT_METHOD_CHOICES, verbose_name="Способ оплаты"
+    )
+    stripe_session_id = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="ID сессии Stripe",
+    )
+    STATUS_CHOICES = (
+        ('unpaid', 'Не оплачено'),
+        ('paid', 'Оплачено'),
+        ('expired', 'Истекло'),
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='unpaid',
+        verbose_name="Статус оплаты",
     )
 
     class Meta:
